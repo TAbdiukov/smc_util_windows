@@ -9,15 +9,13 @@ Forked from original smc_util repository, with a couple of other, slightly modif
 
 Chances are you're here because of my [blog post](https://floe.butterbrot.org/matrix/hacking/tdm/) or [SO question](https://stackoverflow.com/questions/43491594/reverse-engineering-the-target-display-mode-on-an-imac/), and want to use this to turn an old iMac running Linux into a display.
 
-_Note_: This was tested on a mid-2010 27" iMac running Yosemite and Ubuntu 16.04. Any other model/OS combo might behave differently.
+The original Linux TDM procedure was tested on a mid-2010 27" iMac running
+Yosemite and Ubuntu 16.04. Other models and OS versions can behave differently.
 
-_Note_: I don't have the iMac I used for this anymore, so I can't test anything, sorry. That being said, the steps to use this are (on Ubuntu and derivatives):
+Run the following from this source checkout on Ubuntu or a derivative.
 
 ```
 sudo apt-get install build-essential
-
-git clone https://github.com/floe/smc_util.git
-cd smc_util
 
 gcc -O2 -o SmcDumpKey SmcDumpKey.c -Wall
 sudo rmmod applesmc # remove the SMC kernel driver to avoid conflicts
@@ -50,9 +48,10 @@ This creates `smc_util.exe` (x64) and `smc_util_x86.exe` (x86).
 
 ### Port-I/O dependency
 
-Download the **InpOut binaries** from
-<https://www.highrez.co.uk/downloads/inpout32/> and put `InpOutx64.dll` beside
-`smc_util.exe` or `InpOut32.dll` beside `smc_util_x86.exe`. The DLL contains the
+Use the **InpOut binaries** in the release's `InpOutBinaries_1501.zip`, originally
+from [Highrez](https://www.highrez.co.uk/downloads/inpout32/). Put
+`x64/inpoutx64.dll` beside `smc_util.exe` or `Win32/inpout32.dll` beside
+`smc_util_x86.exe`. The DLL contains the
 corresponding kernel driver and installs/opens it when first loaded; run the
 utility from an **Administrator command prompt** for the first run.
 
@@ -99,5 +98,3 @@ its default system action disabled.
 - The Linux display step uses `xrandr` and needs access to the active X session.
 - An `MVMR` write failure leaves the TDM marker and display action unchanged.
   The preceding `MVHR` write may already have reached the SMC.
-
- _Note_: This was tested on a mid-2010 27" iMac running Yosemite and Ubuntu 16.04. Any other model/OS combo might behave differently.
