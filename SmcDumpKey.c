@@ -166,7 +166,7 @@ int write_smc(uint8_t cmd, const uint8_t *key, uint8_t *buffer, uint8_t len)
 
         for (i = 0; i < len; i++) {
                 if (send_byte(buffer[i], APPLESMC_DATA_PORT)) {
-                        fprintf(stderr,"%s: write data fail\n", key);
+                        fprintf(stderr,"%.4s: write data fail\n", key);
                         return -1;
                 }
         }
@@ -218,7 +218,7 @@ main(int argc, char **argv)
 	uint8_t val = atoi(argv[2]);
 	printf("target value: %02x\n",val);
 	if (write_smc(APPLESMC_WRITE_CMD,(uint8_t*)argv[1],&val,1))
-		fprintf(stderr,"\nwrite_smc get_key_data error\n\n");
+		return EXIT_FAILURE;
   }
 
   if (argc == 4) {
@@ -227,7 +227,7 @@ main(int argc, char **argv)
     val[1] = atoi(argv[3]);
     printf("target value: %02x%02x\n",val[0],val[1]);
     if (write_smc(APPLESMC_WRITE_CMD,(uint8_t*)argv[1],val,2))
-      fprintf(stderr,"\nwrite_smc get_key_data error\n\n");
+      return EXIT_FAILURE;
   }
 
   return 0;
