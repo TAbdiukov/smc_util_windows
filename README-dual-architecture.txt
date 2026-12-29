@@ -25,4 +25,5 @@ Architecture verification:
   dumpbin /headers smc_util.exe | findstr /i machine
       expected: 8664 machine (x64)
 
-Keep the matching DLL beside each executable. The TDM scripts use smc_util.exe.
+Keep the matching DLL beside each executable. The TDM scripts use smc_util.exe
+by default. Pass x86 to select smc_util_x86.exe (for example, tdm_toggle.bat x86).

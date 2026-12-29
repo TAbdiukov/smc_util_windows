@@ -28,6 +28,12 @@ sudo ./tdm_off.sh # disable target display mode
 
 __IMPORTANT__: when you run `tdm_on.sh` and it works on your iMac, then the display will switch over to the DP input and you won't have the console anymore. Make sure you have a remote shell open first, or maybe a keyboard hotkey set up, so you can also run `tdm_off.sh` again to switch back to the internal iMac graphics.
 
+## Linux iMac power button
+
+See the [ACPI setup and removal instructions](acpi/README.md) to toggle TDM with
+one press of the iMac power button. A second press within one second shuts down.
+The power-button integration comes from Freek Mank's [PR #11](https://github.com/floe/smc_util/pull/11).
+
 ## Windows build
 
 The Windows version uses InpOut for direct SMC port I/O. Run it on the Intel Mac
@@ -69,6 +75,29 @@ The usual `-l`, `-f`, `-k`, `-r`, and `-w` options are supported. Do not try
 `tdm_on.bat` or other writes until a read-only query succeeds. Close other SMC
 utilities while testing so they do not interfere with SMC transactions.
 
-`tdm_on.bat` and `tdm_off.bat` invoke `smc_util.exe` from the same directory.
+### Target Display Mode
+
+Run `tdm_on.bat`, `tdm_off.bat`, or `tdm_toggle.bat` from the directory with the
+executable and matching InpOut DLL. Each script selects `smc_util.exe` by default.
+Pass `x86` to use `smc_util_x86.exe`, for example `tdm_toggle.bat x86`.
+
+Invoking `tdm_toggle.bat` twice within one second requests a Windows shutdown.
+The scripts share state for the current boot in `%LOCALAPPDATA%\smc_util`, so use
+the same Windows account when switching between them. They also work from a
+non-interactive command prompt. Physical iMac power-button support is Linux-only.
+Windows documents [system power-button actions](https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/power-button-and-lid-settings-power-button-action)
+and [power-state notifications](https://learn.microsoft.com/en-us/windows/win32/power/wm-powerbroadcast).
+Neither establishes a reliable user-mode trigger for the iMac ACPI button with
+its default system action disabled.
+
+## Known limitations
+
+- Release 1.2 was tested against a mock SMC only, not on real hardware.
+- Users report that TDM exit can leave a blank screen or fail on some iMac
+  models and OS configurations. TDM exit still writes `MVMR=02`.
+  See the [reports on PR #11](https://github.com/floe/smc_util/pull/11#issuecomment-3516347981).
+- The Linux display step uses `xrandr` and needs access to the active X session.
+- An `MVMR` write failure leaves the TDM marker and display action unchanged.
+  The preceding `MVHR` write may already have reached the SMC.
 
  _Note_: This was tested on a mid-2010 27" iMac running Yosemite and Ubuntu 16.04. Any other model/OS combo might behave differently.

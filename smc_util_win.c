@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <wchar.h>
 
 #define VERSION "1"
 
@@ -255,7 +256,18 @@ static int writeSMC(uint8_t command,
 
 static int SMCOpen(void)
 {
-    inpOutModule = LoadLibraryW(INPOUT_DLL_W);
+    WCHAR dllPath[32768];
+    WCHAR *fileName;
+    DWORD length = GetModuleFileNameW(NULL, dllPath, ARRAYSIZE(dllPath));
+    if (length == 0 || length == ARRAYSIZE(dllPath) ||
+        (fileName = wcsrchr(dllPath, L'\\')) == NULL ||
+        wcscpy_s(fileName + 1, ARRAYSIZE(dllPath) - (fileName + 1 - dllPath),
+                 INPOUT_DLL_W) != 0) {
+        fprintf(stderr, "Error: could not determine the path to %s.\n", INPOUT_DLL_NAME);
+        return 0;
+    }
+
+    inpOutModule = LoadLibraryW(dllPath);
     if (inpOutModule == NULL) {
         DWORD error = GetLastError();
         fprintf(stderr,
