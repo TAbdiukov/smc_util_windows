@@ -30,9 +30,8 @@ __IMPORTANT__: when you run `tdm_on.sh` and it works on your iMac, then the disp
 
 ## Windows build
 
-The Windows version uses the AppleSMC device exposed by the Apple Boot Camp
-driver. It must be run on the Intel Mac itself; it cannot access the SMC of a
-different Mac over the display cable.
+The Windows version uses InpOut for direct SMC port I/O. Run it on the Intel Mac
+whose SMC you want to access.
 
 Open an **x64 Native Tools Command Prompt for Visual Studio**, change to this
 directory, and run:
@@ -41,13 +40,13 @@ directory, and run:
 build_windows.bat
 ```
 
-This creates `smc_util.exe`.
+This creates `smc_util.exe` (x64) and `smc_util_x86.exe` (x86).
 
 ### Port-I/O dependency
 
-Download the **x64 InpOut binaries** from
-<https://www.highrez.co.uk/downloads/inpout32/> and copy `InpOutx64.dll` beside
-`smc_util.exe`. Use the x64 DLL, not `InpOut32.dll`. The DLL contains the
+Download the **InpOut binaries** from
+<https://www.highrez.co.uk/downloads/inpout32/> and put `InpOutx64.dll` beside
+`smc_util.exe` or `InpOut32.dll` beside `smc_util_x86.exe`. The DLL contains the
 corresponding kernel driver and installs/opens it when first loaded; run the
 utility from an **Administrator command prompt** for the first run.
 
@@ -73,4 +72,3 @@ utilities while testing so they do not interfere with SMC transactions.
 `tdm_on.bat` and `tdm_off.bat` invoke `smc_util.exe` from the same directory.
 
  _Note_: This was tested on a mid-2010 27" iMac running Yosemite and Ubuntu 16.04. Any other model/OS combo might behave differently.
- 
