@@ -1,28 +1,27 @@
 #!/bin/bash
+set -e
 
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")" || exit 1
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-FILE=powerbutton_pressed
-NOW=$(date +%s)
+state_dir=${SMC_TDM_STATE_DIR:-/run/smc_util}
+umask 077
+mkdir -p -- "$state_dir"
+previous_press=$state_dir/powerbutton_pressed
 
-if [[ -f "$FILE" ]]; then
-  # Read timestamp of previous powerbutton press from file
-  echo "File exists"
-  typeset -i PREV=$(cat $FILE)
-  echo Compare $NOW and $PREV
+exec 9>"$state_dir/powerbutton.lock"
+flock 9
+# Use boot-relative hundredths of a second so clock corrections cannot affect a pair.
+IFS='. ' read -r seconds hundredths _ < /proc/uptime
+now=$((10#$seconds * 100 + 10#$hundredths))
 
-  # if two powerbutton presses were <1 seconds apart -> shutdown
-  if [[ $(($NOW-$PREV)) -lt 2 ]]; then
-    # Shutdown
-    echo "Powerbutton pressed twice in a row: Shutting down"
-    shutdown now
-  else
-    echo "Toggle TDM"
-    ../tdm_toggle.sh &
-  fi
-else
-  echo "Toggle TDM"
-  ../tdm_toggle.sh &
+if [[ -f $previous_press ]] && read -r previous < "$previous_press" &&
+    [[ $previous =~ ^[0-9]{1,12}$ ]] && ((now >= 10#$previous && now - 10#$previous < 100)); then
+  rm -f -- "$previous_press"
+  exec 9>&-
+  exec shutdown now
 fi
 
-echo "$NOW" > "$FILE"
+printf '%s\n' "$now" > "$previous_press"
+exec 9>&-
+# Let acpid process the second press while the first toggle is still underway.
+../tdm_toggle.sh </dev/null &
