@@ -155,7 +155,7 @@ class TdmTests(unittest.TestCase):
         if WINDOWS:
             resolved = self.run_command(['powershell.exe', '-NoProfile', '-NonInteractive',
                                          '-Command', '(Get-Command shutdown.exe).Source']).strip()
-            self.assertEqual(Path(resolved).resolve(), self.install / 'shutdown.exe')
+            self.assertTrue(Path(resolved).samefile(self.install / 'shutdown.exe'), resolved)
             return self.tdm('toggle')
         return [self.install / 'acpi' / 'powerbutton.sh']
 

@@ -59,10 +59,11 @@ jobs:
           if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
             throw 'The InpOut archive differs from release 1.1'
           }
-          Get-ChildItem -LiteralPath $release.FullName -File | Sort-Object Name | ForEach-Object {
+          $sums = Get-ChildItem -LiteralPath $release.FullName -File | Sort-Object Name | ForEach-Object {
             $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $($_.Name)"
-          } | Set-Content -LiteralPath (Join-Path $release.FullName 'SHA256SUMS') -Encoding ascii
+          }
+          [IO.File]::WriteAllText((Join-Path $release.FullName 'SHA256SUMS'), ($sums -join "`n") + "`n")
       - uses: actions/upload-artifact@v6
         if: github.event_name == 'push' && github.ref == 'refs/tags/1.2' && github.repository == 'TAbdiukov/smc_util_windows'
         with:
