@@ -1,6 +1,6 @@
 #!/bin/bash
 
-pushd $(dirname "${BASH_SOURCE[0]}")
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")" || exit 1
 
 FILE=powerbutton_pressed
 NOW=$(date +%s)
@@ -18,13 +18,11 @@ if [[ -f "$FILE" ]]; then
     shutdown now
   else
     echo "Toggle TDM"
-    /home/freek/smc_util/tdm_toggle.sh &
+    ../tdm_toggle.sh &
   fi
 else
   echo "Toggle TDM"
-  /home/freek/smc_util/tdm_toggle.sh &
+  ../tdm_toggle.sh &
 fi
 
-echo $NOW > $FILE
-
-popd
+echo "$NOW" > "$FILE"

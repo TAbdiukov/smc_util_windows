@@ -2,6 +2,5 @@
 
 # Start Target Display Mode such that the pc is used as external monitor right away
 # Note: The Power button toggles TDM (see /etc/acpi/events)
-pushd /home/freek/smc_util
-./tdm_on.sh
-popd
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 1
+exec ./tdm_on.sh

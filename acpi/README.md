@@ -7,24 +7,34 @@ How it works:
 - One press of the power button toggles TDM mode
 - Two presses of the power button (within 1 second) switches off the iMac
 
-# How to use
+# Setup
 
-Install by following the instructions in the main README file
+Build `SmcDumpKey` as described in the [main README](../README.md). Install
+`acpid` and `xrandr`, then put the executable and scripts in a root-owned
+installation directory. The following commands assume the default `/opt/smc_util`
+and run from the checkout.
 
-Upon startup, switch TDM on:
-```
-cp rc.local /etc/rc.local
-```
-
-Add acpi powerbutton event and script to handle event:
-```
-cp powerbutton /etc/acpi/events
-cp powerbutton.sh /etc/acpi
+```sh
+sudo install -d -m 0755 /opt/smc_util/acpi
+sudo install -m 0755 SmcDumpKey tdm_on.sh tdm_off.sh tdm_toggle.sh /opt/smc_util/
+sudo install -m 0755 acpi/powerbutton.sh acpi/rc.local /opt/smc_util/acpi/
+sudo install -m 0644 acpi/powerbutton /etc/acpi/events/smc-util-powerbutton
+sudo systemctl enable acpid
+sudo systemctl restart acpid
 ```
 
-Restart acpid
-```
-systemctl restart acpid
-```
+For a different installation directory, edit the event file's `action` to point
+to the installed `acpi/powerbutton.sh`. Set the desktop power-button action to
+**Do Nothing** and check for other ACPI handlers that act on the same event. On
+systems where systemd-logind handles the button, set `HandlePowerKey=ignore`
+in `/etc/systemd/logind.conf.d/90-smc-util.conf` under `[Login]`, then reboot.
+
+To enable TDM on startup, optionally call `/opt/smc_util/acpi/rc.local` from
+your existing startup hook after the X display is available and `applesmc` has
+been unloaded. Keep the helper in the installation directory.
+
+To undo, remove `/etc/acpi/events/smc-util-powerbutton` and restart `acpid`.
+Remove any startup hook and logind override you added, then restore the desktop
+power-button action.
 
 _Note_: This was tested on a end-2009 27" iMac running Ubuntu 20.10
