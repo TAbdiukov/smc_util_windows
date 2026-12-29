@@ -30,6 +30,45 @@ jobs:
               throw "Unexpected PE machine for $exe"
             }
           }
+          "VSINSTALLDIR=$env:VSINSTALLDIR" >> $env:GITHUB_ENV
+      - name: Test both executables and TDM scripts with mock InpOut
+        shell: pwsh
+        run: |
+          $builds = @(
+            @{ arch = 'x64'; compiler = 'amd64'; driver = 'InpOutx64.dll'; exe = 'smc_util.exe' },
+            @{ arch = 'x86'; compiler = 'amd64_x86'; driver = 'InpOut32.dll'; exe = 'smc_util_x86.exe' }
+          )
+          foreach ($build in $builds) {
+            $mock = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP "smc-mock-$($build.arch)")
+            & .\tests\build_windows_mock.bat $build.compiler $build.driver $mock.FullName
+            if ($LASTEXITCODE) { throw "Could not build $($build.arch) mock" }
+            python tests/test_tdm.py --arch $build.arch --binary $build.exe `
+              --driver (Join-Path $mock.FullName $build.driver) --shutdown (Join-Path $mock.FullName 'shutdown.exe')
+            if ($LASTEXITCODE) { throw "$($build.arch) mock tests failed" }
+          }
+      - name: Assemble release 1.2 assets
+        if: github.event_name == 'push' && github.ref == 'refs/tags/1.2' && github.repository == 'TAbdiukov/smc_util_windows'
+        shell: pwsh
+        run: |
+          $release = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'smc-release')
+          $assets = @('smc_util.exe', 'smc_util_x86.exe', 'tdm_on.bat', 'tdm_off.bat', 'tdm_toggle.bat', 'README.md')
+          Copy-Item -LiteralPath $assets -Destination $release.FullName
+          $archive = Join-Path $release.FullName 'InpOutBinaries_1501.zip'
+          Invoke-WebRequest 'https://github.com/TAbdiukov/smc_util_windows/releases/download/1.1/InpOutBinaries_1501.zip' -OutFile $archive
+          $expected = '7b56d19f0b18e5432a6564a5928ce53439dd5a632bcec1bb52a117be640b533f'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'The InpOut archive differs from release 1.1'
+          }
+          Get-ChildItem -LiteralPath $release.FullName -File | Sort-Object Name | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content -LiteralPath (Join-Path $release.FullName 'SHA256SUMS') -Encoding ascii
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'push' && github.ref == 'refs/tags/1.2' && github.repository == 'TAbdiukov/smc_util_windows'
+        with:
+          name: release-1.2
+          path: ${{ runner.temp }}/smc-release/
+          if-no-files-found: error
 
   linux:
     runs-on: ubuntu-latest
@@ -37,3 +76,8 @@ jobs:
       - uses: actions/checkout@v6
       - name: Build SmcDumpKey
         run: gcc -O2 -Wall -o SmcDumpKey SmcDumpKey.c
+      - name: Test SmcDumpKey and ACPI scripts with mock ports and commands
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -Itests/include -Itests \
+            SmcDumpKey.c tests/mock_smc.c -o "$RUNNER_TEMP/SmcDumpKey-mock"
+          python3 tests/test_tdm.py --binary "$RUNNER_TEMP/SmcDumpKey-mock"
